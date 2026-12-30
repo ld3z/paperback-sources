@@ -16,8 +16,8 @@
     "@paperback/toolchain": "1.0.0-alpha.95",
     "@paperback/types": "1.0.0-alpha.95",
     "@types/chai": "^5.2.3",
-    "chai": "^6.2.2",
-    "typescript": "^6.0.3"
+    "chai": "^6.3.0",
+    "typescript": "^7.1.2"
   },
   "packageManager": "pnpm@12.31.0",
   "pnpm": {
