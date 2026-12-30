@@ -1,35 +1,18 @@
 {
   "compilerOptions": {
-    "rootDir": "./src",
-    "outDir": "./lib",
-    "tsBuildInfoFile": "./lib/.tsbuildinfo",
-
-    "module": "NodeNext",
-    "target": "esnext",
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,
-    "allowJs": true,
-    "moduleResolution": "nodenext",
-
-    "sourceMap": true,
-    "declaration": true,
-    "declarationMap": true,
-
+    "noEmit": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,
     "noUncheckedIndexedAccess": true,
-
     "noImplicitReturns": true,
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true,
     "noPropertyAccessFromIndexSignature": true,
-
-    "strict": true,
-    "verbatimModuleSyntax": true,
-    "isolatedModules": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "noUncheckedSideEffectImports": true,
-    "moduleDetection": "force",
     "skipLibCheck": true
   },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
+  "exclude": ["./src/tests"]
 }

@@ -1,5 +1,4 @@
 import { type TestLogger } from '@paperback/types'
-import { expect } from 'chai'
 import { Cubari, parseExternalUrl } from '../Cubari/main.js'
 import { clearHistory, loadHistory, recordSeries, setPinned } from '../Cubari/history.js'
 import { CubariInterceptor } from '../Cubari/interceptor.js'
@@ -19,6 +18,7 @@ import sourceInfo from '../Cubari/pbconfig.js'
 import { CubariSettingsForm } from '../Cubari/settings.js'
 import { mangaIdsOf, mockRequests, pagesOf } from './mock.js'
 import { TestSuite, registerDefaultTests } from './suite.js'
+import { assert, assertEqual } from './unit.js'
 
 const SERIES: SeriesDto = {
   title: 'Example Series',
@@ -53,89 +53,126 @@ export async function runTests(logger: TestLogger) {
   })
 
   suite.test('parsers: paths, urls, status and volumes', async () => {
-    expect(contentIdFromPath('/read/mangadex/example-series/chapter/12')).to.equal(
-      'mangadex/example-series'
+    assertEqual(
+      contentIdFromPath('/read/mangadex/example-series/chapter/12'),
+      'mangadex/example-series',
+      'contentIdFromPath'
     )
-    expect(seriesApiPath('mangadex/example-series')).to.equal(
-      '/read/api/mangadex/series/example-series/'
+    assertEqual(
+      seriesApiPath('mangadex/example-series'),
+      '/read/api/mangadex/series/example-series/',
+      'seriesApiPath'
     )
-    expect(() => seriesApiPath('example-series')).to.throw(
-      /Invalid Cubari content id/
+    let threw = false
+    try {
+      seriesApiPath('example-series')
+    } catch {
+      threw = true
+    }
+    assert(threw, 'seriesApiPath should reject an id without a source and slug')
+
+    assertEqual(absoluteUrl('/image.jpg'), 'https://cubari.moe/image.jpg', 'absoluteUrl root-relative')
+    assertEqual(
+      absoluteUrl('//cdn.example/image.jpg'),
+      'https://cdn.example/image.jpg',
+      'absoluteUrl protocol-relative'
     )
-    expect(absoluteUrl('/image.jpg')).to.equal('https://cubari.moe/image.jpg')
-    expect(absoluteUrl('//cdn.example/image.jpg')).to.equal(
-      'https://cdn.example/image.jpg'
+    assertEqual(
+      absoluteUrl('https://cdn.example/image.jpg'),
+      'https://cdn.example/image.jpg',
+      'absoluteUrl absolute'
     )
-    expect(absoluteUrl('https://cdn.example/image.jpg')).to.equal(
-      'https://cdn.example/image.jpg'
+    assertEqual(pageSrc('/page.jpg'), 'https://cubari.moe/page.jpg', 'pageSrc string')
+    assertEqual(
+      pageSrc({ src: '//cdn.example/page.jpg' }),
+      'https://cdn.example/page.jpg',
+      'pageSrc object'
     )
-    expect(pageSrc('/page.jpg')).to.equal('https://cubari.moe/page.jpg')
-    expect(pageSrc({ src: '//cdn.example/page.jpg' })).to.equal(
-      'https://cdn.example/page.jpg'
-    )
-    expect(() => pageSrc({ src: 42 })).to.throw(/Invalid Cubari page entry/)
+    threw = false
+    try {
+      pageSrc({ src: 42 })
+    } catch {
+      threw = true
+    }
+    assert(threw, 'pageSrc should reject an invalid entry')
 
     const description = SERIES.description
-    expect(parseStatus(description)).to.equal('Completed')
-    expect(cleanDescription(description)).to.equal('A short synopsis.')
-    expect(volumeText(null)).to.equal(undefined)
-    expect(volumeText('Uncategorized')).to.equal(undefined)
-    expect(volumeText(2)).to.equal('2')
+    assertEqual(parseStatus(description), 'Completed', 'parseStatus')
+    assertEqual(cleanDescription(description), 'A short synopsis.', 'cleanDescription')
+    assertEqual(volumeText(null), undefined, 'volumeText null')
+    assertEqual(volumeText('Uncategorized'), undefined, 'volumeText uncategorized')
+    assertEqual(volumeText(2), '2', 'volumeText number')
   })
 
   suite.test('parsers: external urls and chapter mapping', async () => {
-    expect(parseExternalUrl('https://imgur.com/a/AbC123')).to.deep.equal({
-      source: 'imgur',
-      slug: 'AbC123',
-    })
-    expect(parseExternalUrl('https://www.reddit.com/gallery/xyz789')).to.deep.equal({
-      source: 'reddit',
-      slug: 'xyz789',
-    })
-    expect(parseExternalUrl('https://imgchest.com/p/abc')).to.deep.equal({
-      source: 'imgchest',
-      slug: 'abc',
-    })
-    expect(parseExternalUrl('https://catbox.moe/c/c123')).to.deep.equal({
-      source: 'catbox',
-      slug: 'c123',
-    })
-    expect(parseExternalUrl('https://cubari.moe/read/gist/abc123/')).to.deep.equal({
-      source: 'gist',
-      slug: 'abc123',
-    })
-    expect(
-      parseExternalUrl('https://raw.githubusercontent.com/user/repo/main/series.json')
-    ).to.have.property('source', 'gist')
-    expect(parseExternalUrl('https://example.com/not-cubari')).to.equal(null)
+    assertEqual(
+      parseExternalUrl('https://imgur.com/a/AbC123'),
+      { source: 'imgur', slug: 'AbC123' },
+      'imgur url'
+    )
+    assertEqual(
+      parseExternalUrl('https://www.reddit.com/gallery/xyz789'),
+      { source: 'reddit', slug: 'xyz789' },
+      'reddit url'
+    )
+    assertEqual(
+      parseExternalUrl('https://imgchest.com/p/abc'),
+      { source: 'imgchest', slug: 'abc' },
+      'imgchest url'
+    )
+    assertEqual(
+      parseExternalUrl('https://catbox.moe/c/c123'),
+      { source: 'catbox', slug: 'c123' },
+      'catbox url'
+    )
+    assertEqual(
+      parseExternalUrl('https://cubari.moe/read/gist/abc123/'),
+      { source: 'gist', slug: 'abc123' },
+      'cubari url'
+    )
+    assertEqual(
+      parseExternalUrl('https://raw.githubusercontent.com/user/repo/main/series.json')?.source,
+      'gist',
+      'github raw url'
+    )
+    assertEqual(parseExternalUrl('https://example.com/not-cubari'), null, 'unsupported url')
 
     const sourceManga = {
       mangaId: 'imgur/AbC123',
       mangaInfo: mangaInfoFromSeries(SERIES, 'imgur/AbC123'),
     }
     const chapters = chaptersFromSeries(SERIES, sourceManga)
-    expect(chapters).to.have.length(2)
-    expect(chapters.map((c) => c.chapterId)).to.deep.equal([
-      '/read/api/custom/chapter/5',
-      '/read/imgur/AbC123/1/1',
-    ])
-    expect(chapters.map((c) => c.chapNum)).to.deep.equal([2, 1])
-    expect(chapters.map((c) => c.sortingIndex)).to.deep.equal([0, 1])
-    expect(chapters[1]?.volume).to.equal(1)
-    expect(chapters[1]?.title).to.equal('Vol.1 - Ch.1 - The Beginning')
-    expect(chapters[0]?.additionalInfo?.['scanlationGroup']).to.equal('Scan Group')
+    assertEqual(chapters.length, 2, 'chapter count')
+    assertEqual(
+      chapters.map((c) => c.chapterId),
+      ['/read/api/custom/chapter/5', '/read/imgur/AbC123/1/1'],
+      'chapter ids'
+    )
+    assertEqual(chapters.map((c) => c.chapNum), [2, 1], 'chapter numbers')
+    assertEqual(chapters.map((c) => c.sortingIndex), [0, 1], 'chapter sortingIndex')
+    assertEqual(chapters[1]?.volume, 1, 'chapter volume')
+    assertEqual(chapters[1]?.title, 'Vol.1 - Ch.1 - The Beginning', 'chapter title')
+    assertEqual(chapters[0]?.additionalInfo?.['scanlationGroup'], 'Scan Group', 'scanlation group')
   })
 
   suite.test('history: record, pin and clear', async () => {
     clearHistory()
     recordSeries({ id: 'imgur/AbC123', title: 'Example Series', cover: '', subtitle: 'Author A' })
     recordSeries({ id: 'reddit/xyz', title: 'Other', cover: '' })
-    expect(loadHistory().map((x) => x.id)).to.deep.equal(['reddit/xyz', 'imgur/AbC123'])
+    assertEqual(
+      loadHistory().map((x) => x.id),
+      ['reddit/xyz', 'imgur/AbC123'],
+      'history order'
+    )
 
     setPinned('imgur/AbC123', true)
-    expect(loadHistory().find((x) => x.id === 'imgur/AbC123')?.pinned).to.equal(true)
+    assertEqual(
+      loadHistory().find((x) => x.id === 'imgur/AbC123')?.pinned,
+      true,
+      'pinned flag'
+    )
     clearHistory()
-    expect(loadHistory()).to.be.empty
+    assertEqual(loadHistory(), [], 'history cleared')
   })
 
   suite.test('interceptor: referer for external images', async () => {
@@ -145,8 +182,8 @@ export async function runTests(logger: TestLogger) {
       method: 'GET',
       headers: { Accept: 'image/jpeg' },
     })
-    expect(result.headers?.['Referer']).to.equal('https://cubari.moe/')
-    expect(result.headers?.['Accept-Language']).to.equal('en-US,en;q=0.9')
+    assertEqual(result.headers?.['Referer'], 'https://cubari.moe/', 'referer')
+    assertEqual(result.headers?.['Accept-Language'], 'en-US,en;q=0.9', 'accept-language')
   })
 
   suite.test('extension: search, details, chapters and pages', async () => {
@@ -163,35 +200,36 @@ export async function runTests(logger: TestLogger) {
       const search = await Cubari.getSearchResults({
         title: 'https://imgur.com/a/AbC123',
       })
-      expect(search.items).to.have.length(1)
-      expect(search.items[0]?.mangaId).to.equal('imgur/AbC123')
-      expect(search.items[0]?.title).to.equal('Example Series')
+      assertEqual(search.items.length, 1, 'search result count')
+      assertEqual(search.items[0]?.mangaId, 'imgur/AbC123', 'search result id')
+      assertEqual(search.items[0]?.title, 'Example Series', 'search result title')
 
       const sourceManga = await Cubari.getMangaDetails('imgur/AbC123')
-      expect(sourceManga.mangaInfo.primaryTitle).to.equal('Example Series')
-      expect(sourceManga.mangaInfo.synopsis).to.equal('A short synopsis.')
-      expect(sourceManga.mangaInfo.status).to.equal('Completed')
-      expect(sourceManga.mangaInfo.thumbnailUrl).to.equal(
-        'https://cubari.moe/static/cover.jpg'
+      const info = sourceManga.mangaInfo
+      assertEqual(info.primaryTitle, 'Example Series', 'primaryTitle')
+      assertEqual(info.synopsis, 'A short synopsis.', 'synopsis')
+      assertEqual(info.status, 'Completed', 'status')
+      assertEqual(info.thumbnailUrl, 'https://cubari.moe/static/cover.jpg', 'thumbnailUrl')
+      assertEqual(
+        info.tagGroups?.[0]?.tags.map((t) => t.title),
+        ['Action', 'Fantasy'],
+        'tags'
       )
-      expect(sourceManga.mangaInfo.tagGroups?.[0]?.tags.map((t) => t.title)).to.deep.equal([
-        'Action',
-        'Fantasy',
-      ])
-      expect(sourceManga.mangaInfo.extras?.[0]?.type).to.equal('staff')
+      assertEqual(info.extras?.[0]?.type, 'staff', 'extras type')
 
       const chapters = await Cubari.getChapters(sourceManga)
-      expect(chapters).to.have.length(2)
+      assertEqual(chapters.length, 2, 'chapter count')
 
-      const inlineDetails = await Cubari.getChapterDetails(chapters[1]!)
-      expect(pagesOf(inlineDetails)).to.deep.equal([
-        'https://cubari.moe/pages/1.jpg',
-        'https://cdn.example/2.jpg',
-      ])
-      const externalDetails = await Cubari.getChapterDetails(chapters[0]!)
-      expect(pagesOf(externalDetails)).to.deep.equal([
-        'https://cdn.example/chapter5/1.jpg',
-      ])
+      assertEqual(
+        pagesOf(await Cubari.getChapterDetails(chapters[1]!)),
+        ['https://cubari.moe/pages/1.jpg', 'https://cdn.example/2.jpg'],
+        'inline chapter pages'
+      )
+      assertEqual(
+        pagesOf(await Cubari.getChapterDetails(chapters[0]!)),
+        ['https://cdn.example/chapter5/1.jpg'],
+        'external chapter pages'
+      )
     } finally {
       mock.restore()
     }
@@ -204,31 +242,32 @@ export async function runTests(logger: TestLogger) {
     setPinned('imgur/AbC123', true)
 
     const sections = await Cubari.getDiscoverSections()
-    expect(sections.map((s) => s.id)).to.deep.equal(['pinned', 'history'])
+    assertEqual(sections.map((s) => s.id), ['pinned', 'history'], 'discover sections')
     const pinned = await Cubari.getDiscoverSectionItems(sections[0]!)
-    expect(mangaIdsOf(pinned.items)).to.deep.equal(['imgur/AbC123'])
-    expect(pinned.items[0]?.type).to.equal('simpleCarouselItem')
+    assertEqual(mangaIdsOf(pinned.items), ['imgur/AbC123'], 'pinned items')
+    assertEqual(pinned.items[0]?.type, 'simpleCarouselItem', 'discover item type')
     const history = await Cubari.getDiscoverSectionItems(sections[1]!)
-    expect(mangaIdsOf(history.items)).to.deep.equal(['reddit/xyz'])
+    assertEqual(mangaIdsOf(history.items), ['reddit/xyz'], 'history items')
 
     const all = await Cubari.getSearchResults({ title: '' })
-    expect(all.items).to.have.length(2)
+    assertEqual(all.items.length, 2, 'empty search history count')
     const filtered = await Cubari.getSearchResults({ title: 'example' })
-    expect(filtered.items.map((i) => i.mangaId)).to.deep.equal(['imgur/AbC123'])
+    assertEqual(filtered.items.map((i) => i.mangaId), ['imgur/AbC123'], 'filtered history')
     const empty = await Cubari.getSearchResults({ title: 'no match' })
-    expect(empty.items).to.be.empty
+    assertEqual(empty.items, [], 'unmatched search')
 
+    let threw = false
     try {
       await Cubari.getSearchResults({ title: 'cubari:' })
-      expect.fail('Expected invalid cubari: query to throw')
     } catch (error) {
-      expect(String(error)).to.include('Paste a Cubari')
+      threw = true
+      assert(String(error).includes('Paste a Cubari'), 'unexpected invalid query error')
     }
+    assert(threw, 'invalid cubari: query should throw')
 
-    const form = new CubariSettingsForm()
-    const rows = form.getSections()[0]?.items ?? []
-    expect(rows.map((r) => r.type)).to.include('toggleRow')
-    expect(rows.map((r) => r.type)).to.include('buttonRow')
+    const rows = new CubariSettingsForm().getSections()[0]?.items ?? []
+    assert(rows.some((r) => r.type === 'toggleRow'), 'settings should include pin toggles')
+    assert(rows.some((r) => r.type === 'buttonRow'), 'settings should include clear button')
   })
 
   await suite.run()

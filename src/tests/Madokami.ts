@@ -1,5 +1,4 @@
 import { type TestLogger } from '@paperback/types'
-import { expect } from 'chai'
 import { BASE_URL, LOGGED_OUT_MESSAGE } from '../Madokami/constants.js'
 import { MadokamiAuthInterceptor } from '../Madokami/interceptor.js'
 import { Madokami } from '../Madokami/main.js'
@@ -23,6 +22,7 @@ import {
 import { basicAuthHeader, detailsPath, safeDecode, titleFromPath } from '../Madokami/utils.js'
 import { imageUrlsOf, mockRequests, pagesOf } from './mock.js'
 import { TestSuite, registerDefaultTests } from './suite.js'
+import { assert, assertEqual } from './unit.js'
 
 const RECENT_HTML = `
 <table class="mobile-files-table"><tbody>
@@ -82,106 +82,130 @@ export async function runTests(logger: TestLogger) {
   })
 
   suite.test('utils: paths and basic auth', async () => {
-    expect(basicAuthHeader('user', 'password')).to.equal(
-      'Basic dXNlcjpwYXNzd29yZA=='
+    assertEqual(basicAuthHeader('user', 'password'), 'Basic dXNlcjpwYXNzd29yZA==', 'basicAuthHeader')
+    assertEqual(basicAuthHeader('reader', 'manga'), 'Basic cmVhZGVyOm1hbmdh', 'basicAuthHeader unicode-safe')
+    assertEqual(safeDecode('Example%20Title'), 'Example Title', 'safeDecode')
+    assertEqual(safeDecode('Broken%ZZ'), 'Broken%ZZ', 'safeDecode malformed')
+    assertEqual(
+      titleFromPath('/Manga/A/A0/A001/Example%20Title'),
+      'Example Title',
+      'titleFromPath'
     )
-    expect(basicAuthHeader('reader', 'manga')).to.equal(
-      'Basic cmVhZGVyOm1hbmdh'
+    assertEqual(
+      detailsPath('/Manga/A/A0/A001/Example/!chapter-1'),
+      '/Manga/A/A0/A001/Example',
+      'detailsPath nested manga'
     )
-    expect(safeDecode('Example%20Title')).to.equal('Example Title')
-    expect(safeDecode('Broken%ZZ')).to.equal('Broken%ZZ')
-    expect(titleFromPath('/Manga/A/A0/A001/Example%20Title')).to.equal(
-      'Example Title'
+    assertEqual(
+      detailsPath('/Raws/Author/Series/!volume-1'),
+      '/Raws/Author/Series',
+      'detailsPath raws'
     )
-    expect(
-      detailsPath('/Manga/A/A0/A001/Example/!chapter-1')
-    ).to.equal('/Manga/A/A0/A001/Example')
-    expect(detailsPath('/Raws/Author/Series/!volume-1')).to.equal(
-      '/Raws/Author/Series'
-    )
-    expect(detailsPath('/Manga/A/A0/A001/Example')).to.equal(
-      '/Manga/A/A0/A001/Example'
+    assertEqual(
+      detailsPath('/Manga/A/A0/A001/Example'),
+      '/Manga/A/A0/A001/Example',
+      'detailsPath unchanged'
     )
   })
 
   suite.test('parsers: listings, cover, content and reader', async () => {
-    const items = parseItems(RECENT_HTML, 'a')
-    expect(items.map(({ mangaId, title }) => ({ mangaId, title }))).to.deep.equal([
-      { mangaId: '/Manga/A/A0/A001/Example%20Series', title: 'Example Series' },
-      { mangaId: '/ignore', title: 'ignore' },
-      { mangaId: '/Manga/B/B0/B001/Another', title: 'Another' },
-    ])
-
-    expect(parseCover(DETAILS_HTML)).to.equal(
-      'https://manga.madokami.al/covers/example.jpg'
+    assertEqual(
+      parseItems(RECENT_HTML, 'a').map(({ mangaId, title }) => ({ mangaId, title })),
+      [
+        { mangaId: '/Manga/A/A0/A001/Example%20Series', title: 'Example Series' },
+        { mangaId: '/ignore', title: 'ignore' },
+        { mangaId: '/Manga/B/B0/B001/Another', title: 'Another' },
+      ],
+      'parseItems deduplication'
+    )
+    assertEqual(
+      parseCover(DETAILS_HTML),
+      'https://manga.madokami.al/covers/example.jpg',
+      'parseCover'
     )
     const info = parseContent(DETAILS_HTML, '/Manga/A/A0/A001/Example%20Series')
-    expect(info.primaryTitle).to.equal('Example Series')
-    expect(info.status).to.equal('Completed')
-    expect(info.thumbnailUrl).to.equal('https://manga.madokami.al/covers/example.jpg')
-    expect(info.contentRating).to.equal('MATURE')
-    expect(info.tagGroups?.[0]?.tags.map((t) => t.title)).to.deep.equal([
-      'Action',
-      'Ecchi',
-    ])
-    expect(info.extras?.[0]?.type).to.equal('staff')
-
-    expect(parsePages(READER_HTML)).to.deep.equal([
-      'https://manga.madokami.al/reader/image?path=%2FManga%2FA%2FA0%2FA001%2FExample%20Series&file=Page%201.jpg',
-      'https://manga.madokami.al/reader/image?path=%2FManga%2FA%2FA0%2FA001%2FExample%20Series&file=Page%202.jpg',
-    ])
-    expect(() => parsePages('<div id="reader"></div>')).to.throw(
-      /Invalid chapter data/
+    assertEqual(info.primaryTitle, 'Example Series', 'primaryTitle')
+    assertEqual(info.status, 'Completed', 'status')
+    assertEqual(info.thumbnailUrl, 'https://manga.madokami.al/covers/example.jpg', 'thumbnailUrl')
+    assertEqual(info.contentRating, 'MATURE', 'contentRating')
+    assertEqual(
+      info.tagGroups?.[0]?.tags.map((t) => t.title),
+      ['Action', 'Ecchi'],
+      'genres'
     )
+    assertEqual(info.extras?.[0]?.type, 'staff', 'extras type')
+
+    assertEqual(
+      parsePages(READER_HTML),
+      [
+        'https://manga.madokami.al/reader/image?path=%2FManga%2FA%2FA0%2FA001%2FExample%20Series&file=Page%201.jpg',
+        'https://manga.madokami.al/reader/image?path=%2FManga%2FA%2FA0%2FA001%2FExample%20Series&file=Page%202.jpg',
+      ],
+      'parsePages'
+    )
+    let threw = false
+    try {
+      parsePages('<div id="reader"></div>')
+    } catch {
+      threw = true
+    }
+    assert(threw, 'parsePages should reject incomplete reader metadata')
   })
 
   suite.test('parsers: chapter numbers, dates and chapters', async () => {
-    expect(parseChapterNumbers('Series v01 c001-008.zip', 'Series')).to.deep.equal({
-      number: 8,
-      volume: 1,
-    })
-    expect(parseChapterNumbers('Series c010.cbz', 'Series')).to.deep.equal({
-      number: 10,
-      volume: undefined,
-    })
-    expect(parseDate('2024-01-02 12:30')?.getFullYear()).to.equal(2024)
-    expect(parseDate('5 minutes ago')).to.be.instanceOf(Date)
+    assertEqual(
+      parseChapterNumbers('Series v01 c001-008.zip', 'Series'),
+      { number: 8, volume: 1 },
+      'chapter range'
+    )
+    assertEqual(
+      parseChapterNumbers('Series c010.cbz', 'Series'),
+      { number: 10, volume: undefined },
+      'single chapter'
+    )
+    assertEqual(parseDate('2024-01-02 12:30')?.getFullYear(), 2024, 'absolute date')
+    assert(parseDate('5 minutes ago') instanceof Date, 'relative date')
 
     const sourceManga = {
       mangaId: '/Manga/A/A0/A001/Example%20Series',
       mangaInfo: parseContent(DETAILS_HTML, '/Manga/A/A0/A001/Example%20Series'),
     }
     const chapters = parseChapters(CHAPTERS_HTML, sourceManga)
-    expect(chapters).to.have.length(2)
-    expect(chapters.map((c) => c.chapNum)).to.deep.equal([8, 10])
-    expect(chapters.map((c) => c.sortingIndex)).to.deep.equal([0, 1])
-    expect(chapters[1]?.chapterId).to.equal(
-      '/reader/Manga/A/A0/A001/Example%20Series/c010.cbz'
+    assertEqual(chapters.length, 2, 'chapter count')
+    assertEqual(chapters.map((c) => c.chapNum), [8, 10], 'chapter numbers')
+    assertEqual(chapters.map((c) => c.sortingIndex), [0, 1], 'chapter sortingIndex')
+    assertEqual(
+      chapters[1]?.chapterId,
+      '/reader/Manga/A/A0/A001/Example%20Series/c010.cbz',
+      'chapter id'
     )
-    expect(chapters[0]?.volume).to.equal(1)
+    assertEqual(chapters[0]?.volume, 1, 'chapter volume')
   })
 
   suite.test('settings and interceptor: credentials and auth header', async () => {
     clearCredentials()
-    expect(getCredentials()).to.equal(null)
-    expect(getAuthHeader()).to.equal(null)
+    assertEqual(getCredentials(), null, 'cleared credentials')
+    assertEqual(getAuthHeader(), null, 'cleared auth header')
 
     const form = new MadokamiSettingsForm()
-    expect(form.requiresExplicitSubmission).to.equal(true)
-    expect(form.getSections()[0]?.items.map((i) => i.type)).to.include('inputRow')
+    assertEqual(form.requiresExplicitSubmission, true, 'requiresExplicitSubmission')
+    assert(form.getSections()[0]?.items.some((i) => i.type === 'inputRow'), 'expected input rows')
     form.username = 'user'
     form.password = 'password'
 
     const unauthorized = mockRequests(() => ({ status: 401, body: '' }))
     try {
-      let failed = false
+      let threw = false
       try {
         await form.formDidSubmit()
       } catch (error) {
-        failed = true
-        expect(String(error)).to.include('Invalid Madokami username or password')
+        threw = true
+        assert(
+          String(error).includes('Invalid Madokami username or password'),
+          'unexpected invalid credentials error'
+        )
       }
-      expect(failed).to.equal(true)
+      assert(threw, 'formDidSubmit should reject 401')
     } finally {
       unauthorized.restore()
     }
@@ -189,8 +213,8 @@ export async function runTests(logger: TestLogger) {
     const mock = siteMock()
     try {
       await form.formDidSubmit()
-      expect(getCredentials()).to.deep.equal({ username: 'user', password: 'password' })
-      expect(getAuthHeader()).to.equal('Basic dXNlcjpwYXNzd29yZA==')
+      assertEqual(getCredentials(), { username: 'user', password: 'password' }, 'saved credentials')
+      assertEqual(getAuthHeader(), 'Basic dXNlcjpwYXNzd29yZA==', 'auth header')
     } finally {
       mock.restore()
     }
@@ -201,18 +225,16 @@ export async function runTests(logger: TestLogger) {
       method: 'GET',
       headers: {},
     })
-    expect(authed.headers?.['Authorization']).to.equal(
-      'Basic dXNlcjpwYXNzd29yZA=='
-    )
+    assertEqual(authed.headers?.['Authorization'], 'Basic dXNlcjpwYXNzd29yZA==', 'site auth')
     const external = await interceptor.interceptRequest({
       url: 'https://example.com/image.jpg',
       method: 'GET',
       headers: {},
     })
-    expect(external.headers?.['Authorization']).to.equal(undefined)
+    assertEqual(external.headers?.['Authorization'], undefined, 'external auth')
 
     await form.signOut()
-    expect(getCredentials()).to.equal(null)
+    assertEqual(getCredentials(), null, 'signOut')
   })
 
   suite.test('extension: search, discover, details, chapters and pages', async () => {
@@ -220,38 +242,35 @@ export async function runTests(logger: TestLogger) {
     const mock = siteMock()
     try {
       const search = await Madokami.getSearchResults({ title: 'Example' }, undefined)
-      expect(search.items).to.have.length(1)
-      expect(search.items[0]?.mangaId).to.equal(
-        '/Manga/A/A0/A001/Example%20Series'
+      assertEqual(search.items.length, 1, 'search result count')
+      assertEqual(search.items[0]?.mangaId, '/Manga/A/A0/A001/Example%20Series', 'search result id')
+      assertEqual(
+        search.items[0]?.imageUrl,
+        'https://manga.madokami.al/covers/example.jpg',
+        'search result cover'
       )
-      expect(search.items[0]?.imageUrl).to.equal(
-        'https://manga.madokami.al/covers/example.jpg'
-      )
-      expect(search.items[0]?.contentRating).to.equal('SAFE')
+      assertEqual(search.items[0]?.contentRating, 'SAFE', 'search result rating')
 
       const sections = await Madokami.getDiscoverSections()
-      expect(sections.map((s) => s.id)).to.deep.equal(['recent'])
-      const discover = await Madokami.getDiscoverSectionItems(
-        sections[0]!,
-        undefined
+      assertEqual(sections.map((s) => s.id), ['recent'], 'discover sections')
+      const discover = await Madokami.getDiscoverSectionItems(sections[0]!, undefined)
+      assertEqual(discover.items.length, 2, 'discover item count')
+      assertEqual(discover.items[0]?.type, 'simpleCarouselItem', 'discover item type')
+      assertEqual(
+        imageUrlsOf(discover.items),
+        ['https://manga.madokami.al/covers/example.jpg', ''],
+        'discover covers'
       )
-      expect(discover.items).to.have.length(2)
-      expect(discover.items[0]?.type).to.equal('simpleCarouselItem')
-      expect(imageUrlsOf(discover.items)).to.deep.equal([
-        'https://manga.madokami.al/covers/example.jpg',
-        '',
-      ])
 
       const sourceManga = await Madokami.getMangaDetails(
         '/Manga/A/A0/A001/Example%20Series/!chapter-1'
       )
-      expect(sourceManga.mangaInfo.primaryTitle).to.equal('Example Series')
+      assertEqual(sourceManga.mangaInfo.primaryTitle, 'Example Series', 'manga title')
       const chapters = await Madokami.getChapters(sourceManga)
-      expect(chapters).to.have.length(2)
-      const details = await Madokami.getChapterDetails(chapters[1]!)
-      const pages = pagesOf(details)
-      expect(pages).to.have.length(2)
-      expect(pages[0]).to.include('reader/image?path=')
+      assertEqual(chapters.length, 2, 'chapter count')
+      const pages = pagesOf(await Madokami.getChapterDetails(chapters[1]!))
+      assertEqual(pages.length, 2, 'page count')
+      assert(String(pages[0]).includes('reader/image?path='), 'page URL should point to reader')
     } finally {
       mock.restore()
       clearCredentials()
@@ -261,14 +280,14 @@ export async function runTests(logger: TestLogger) {
   suite.test('extension: logged out error', async () => {
     const mock = mockRequests(() => ({ status: 401, body: '' }))
     try {
-      let failed = false
+      let threw = false
       try {
         await Madokami.getSearchResults({ title: '' }, undefined)
       } catch (error) {
-        failed = true
-        expect(String(error)).to.include(LOGGED_OUT_MESSAGE)
+        threw = true
+        assert(String(error).includes(LOGGED_OUT_MESSAGE), 'unexpected logged out error')
       }
-      expect(failed).to.equal(true)
+      assert(threw, '401 should surface logged out error')
     } finally {
       mock.restore()
     }

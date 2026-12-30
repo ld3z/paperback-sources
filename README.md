@@ -1,13 +1,20 @@
 # paperback-sources
 
-Paperback extension repository containing the Cubari and Madokami sources.
+Paperback 0.9 extensions.
 
 ## Development
 
+Requirements: Node.js 24 or newer and pnpm.
+
 ```sh
 pnpm install
-pnpm bundle              # build bundles/<branch>/ with info.json + versioning.json
-pnpm test                # run the Paperback test suite
-pnpm test --generate     # generate default test suites for new sources
 pnpm typecheck
+pnpm bundle
+pnpm test
+```
+
+To run the local development server:
+
+```sh
+pnpm dev
 ```

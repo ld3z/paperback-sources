@@ -1,28 +1,33 @@
 {
   "name": "paperback-sources",
-  "version": "1.0.0",
-  "description": "ldez's Paperback sources",
+  "version": "0.9.0",
+  "description": "Cubari and Madokami extensions for Paperback",
+  "repositoryDescription": "Cubari and Madokami extensions for Paperback",
+  "author": "ldez",
+  "license": "MIT",
+  "keywords": [
+    "Paperback",
+    "extensions"
+  ],
+  "private": true,
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
+    "tsc": "tsc",
+    "typecheck": "tsc && tsc -p tsconfig.tests.json",
     "bundle": "paperback-cli bundle",
     "serve": "paperback-cli serve",
-    "test": "paperback-cli test",
-    "typecheck": "tsc --noEmit"
+    "dev": "paperback-cli serve --watch --port 3000",
+    "test": "paperback-cli test --noConsole"
   },
   "devDependencies": {
     "@paperback/toolchain": "1.0.0-alpha.95",
     "@paperback/types": "1.0.0-alpha.95",
     "@types/chai": "^5.2.3",
-    "chai": "^6.3.0",
-    "typescript": "^7.1.2"
+    "chai": "^6.2.2",
+    "typescript": "^6.0.3"
   },
-  "packageManager": "pnpm@12.31.0",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "protobufjs"
-    ]
-  }
+  "packageManager": "pnpm@12.31.0"
 }
