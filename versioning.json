@@ -1,12 +1,12 @@
 {
-  "buildTime": "2026-12-30T00:38:30.749Z",
+  "buildTime": "2026-12-30T00:44:30.055Z",
   "builtWith": {
     "toolchain": "1.0.0-alpha.95",
     "types": "1.0.0-alpha.95"
   },
   "repository": {
-    "name": "paperback-sources",
-    "description": "Cubari and Madokami extensions for Paperback"
+    "name": "ldez's Sources",
+    "description": "ldez's sources for Paperback"
   },
   "sources": [
     {
