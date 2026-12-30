@@ -1,4 +1,4 @@
-# paperback-sources
+# ldez's Sources
 
 Paperback 0.9 extensions.
 

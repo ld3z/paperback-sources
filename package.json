@@ -1,8 +1,8 @@
 {
-  "name": "paperback-sources",
+  "name": "ldez's Sources",
   "version": "0.9.0",
-  "description": "Cubari and Madokami extensions for Paperback",
-  "repositoryDescription": "Cubari and Madokami extensions for Paperback",
+  "description": "ldez's sources for Paperback",
+  "repositoryDescription": "ldez's sources for Paperback",
   "author": "ldez",
   "license": "MIT",
   "keywords": [
