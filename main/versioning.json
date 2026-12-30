@@ -1,0 +1,68 @@
+{
+  "buildTime": "2026-12-30T00:31:51.557Z",
+  "builtWith": {
+    "toolchain": "1.0.0-alpha.95",
+    "types": "1.0.0-alpha.95"
+  },
+  "repository": {
+    "name": "paperback-sources",
+    "description": "ldez's Paperback sources"
+  },
+  "sources": [
+    {
+      "version": "1.0.0",
+      "name": "Cubari",
+      "icon": "icon.png",
+      "developers": [
+        {
+          "name": "ldez",
+          "github": "https://github.com/ld3z/paperback-extensions"
+        }
+      ],
+      "description": "Proxy reader for Cubari.moe series, Imgur albums, Reddit galleries, and GitHub JSON.",
+      "contentRating": "MATURE",
+      "badges": [
+        {
+          "label": "URL Support",
+          "backgroundColor": "#2b2f33",
+          "textColor": "#ffffff"
+        }
+      ],
+      "capabilities": [
+        1,
+        64,
+        4,
+        32
+      ],
+      "id": "Cubari"
+    },
+    {
+      "version": "1.0.0",
+      "name": "Madokami",
+      "icon": "icon.png",
+      "developers": [
+        {
+          "name": "ldez",
+          "github": "https://github.com/ld3z/paperback-extensions"
+        }
+      ],
+      "description": "Madokami manga archive. Requires an account.",
+      "contentRating": "ADULT",
+      "badges": [
+        {
+          "label": "Account Required",
+          "backgroundColor": "#000000",
+          "textColor": "#ffffff"
+        }
+      ],
+      "language": "ENG",
+      "capabilities": [
+        1,
+        64,
+        4,
+        32
+      ],
+      "id": "Madokami"
+    }
+  ]
+}
